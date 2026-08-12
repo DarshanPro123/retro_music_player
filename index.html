@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#241812" />
+  <meta name="description" content="Retro Cassette Music Player — stream a curated YouTube playlist through a skeuomorphic cassette deck UI." />
+
+  <!-- Open Graph -->
+  <meta property="og:title"       content="Retro Cassette Player" />
+  <meta property="og:description" content="A skeuomorphic cassette-deck YouTube music player." />
+  <meta property="og:image"       content="./assets/image1.png" />
+  <meta property="og:type"        content="website" />
+
+  <title>Retro Cassette Player</title>
+
+  <!-- Google Fonts preconnect -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Devanagari&display=swap" rel="stylesheet">
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+
+  <!-- Hidden YouTube IFrame (zero-size, controlled via API) -->
+  <div id="yt-iframe"></div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       Side Quote Chip — fixed left, independent of mini-bar
+       ══════════════════════════════════════════════════════════ -->
+  <button id="quoteTriggerBtn"
+          class="side-chip"
+          aria-label="शायरी देखें"
+          title="Show quote">
+    शायरी देखें
+  </button>
+
+  <!-- ══════════════════════════════════════════════════════════
+       Quote Overlay
+       ══════════════════════════════════════════════════════════ -->
+  <div class="quote-overlay" id="quoteOverlay" aria-hidden="true">
+    <div class="quote-backdrop" id="quoteBackdrop"></div>
+    <div class="quote-card">
+      <p id="quoteText"></p>
+      <button class="loop-btn" id="quoteLoopBtn" aria-label="Next Quote">↺</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       Playlist Overlay — modal style over player
+       ══════════════════════════════════════════════════════════ -->
+  <div class="playlist-overlay" id="playlistOverlay" aria-label="Playlist" aria-hidden="true">
+    <div class="playlist-backdrop" id="playlistBackdrop"></div>
+    <div class="playlist-modal">
+      <div class="playlist-header">
+        <span class="playlist-label">
+          <span class="playlist-dot" aria-hidden="true"></span>
+          PLAYLIST
+        </span>
+        <button class="close-btn" id="closePlaylist" aria-label="Close playlist" title="Close">×</button>
+      </div>
+      <ul id="playlist-items" class="playlist-rows" role="list" aria-label="Track list">
+        <li class="track-empty">Loading playlist…</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       Mini-bar Player — slim horizontal strip at bottom
+       ══════════════════════════════════════════════════════════ -->
+  <div id="app">
+    <main id="mini-bar" class="mini-bar" role="main" aria-label="Retro Cassette Music Player">
+
+      <!-- ── Click-to-Start Overlay (inside mini-bar) ── -->
+      <div id="click-overlay" aria-label="Click to start playback" role="button" tabindex="0">
+        <div class="overlay-icon">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M8 5v14l11-7z"/>
+          </svg>
+        </div>
+        <span class="overlay-text">Tap to Play</span>
+      </div>
+
+      <!-- ── Top Row: album art + track info + EQ ── -->
+      <div class="top-row">
+
+        <!-- ── Circular Album Art ── -->
+        <div class="mini-art-wrap" aria-hidden="true">
+          <img id="cover-thumb"
+               class="mini-art"
+               src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='24' fill='%23241812'/%3E%3Ccircle cx='24' cy='24' r='6' fill='%23d99a3f' opacity='0.4'/%3E%3C/svg%3E"
+               alt="Current track artwork"
+               width="48"
+               height="48"
+               decoding="async" />
+        </div>
+
+        <!-- ── Track Info + Progress ── -->
+        <div class="mini-info">
+          <div class="mini-title-row">
+            <span id="led-title" class="mini-title" role="status" aria-live="polite">Loading…</span>
+            <span id="mini-artist" class="mini-artist"></span>
+          </div>
+          <!-- Inline progress bar (thin, under title) -->
+          <div class="mini-progress-wrap">
+            <input id="scrubber"
+                   class="mini-progress"
+                   type="range"
+                   min="0"
+                   max="100"
+                   value="0"
+                   step="1"
+                   aria-label="Seek"
+                   aria-valuemin="0"
+                   aria-valuemax="100"
+                   aria-valuenow="0" />
+          </div>
+          <div class="mini-time-row">
+            <span id="led-time" class="mini-time">0:00</span>
+            <span id="led-duration" class="mini-time mini-dur">0:00</span>
+          </div>
+        </div>
+
+        <!-- ── EQ bars (playing indicator) ── -->
+        <div class="eq-display mini-eq" aria-hidden="true">
+          <div class="eq-bar"></div>
+          <div class="eq-bar"></div>
+          <div class="eq-bar"></div>
+          <div class="eq-bar"></div>
+          <div class="eq-bar"></div>
+        </div>
+
+      </div><!-- /.top-row -->
+
+      <!-- ── Transport Row: prev/play/next + volume + playlist ── -->
+      <div class="transport-row">
+
+        <!-- ── Transport Controls ── -->
+        <nav class="transport mini-transport" aria-label="Playback controls">
+          <button id="btn-prev" class="btn btn-prev" aria-label="Previous track" title="Previous">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/>
+            </svg>
+          </button>
+
+          <button id="btn-play" class="btn btn-play" aria-label="Play" title="Play / Pause">
+            <svg id="play-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M8 5v14l11-7z"/>
+            </svg>
+            <svg id="pause-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="hidden">
+              <path d="M6 19h4V5H6zm8-14v14h4V5z"/>
+            </svg>
+          </button>
+
+          <button id="btn-next" class="btn btn-next" aria-label="Next track" title="Next">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M6 18l8.5-6L6 6v12zm10-12v12h2V6z"/>
+            </svg>
+          </button>
+        </nav>
+
+        <!-- ── Volume + Playlist Toggle ── -->
+        <div class="mini-right-controls">
+          <div class="mini-vol-wrap">
+            <div class="vol-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/>
+              </svg>
+            </div>
+            <input id="vol-slider"
+                   class="vol-slider"
+                   type="range"
+                   min="0"
+                   max="100"
+                   value="80"
+                   step="1"
+                   aria-label="Volume"
+                   aria-valuemin="0"
+                   aria-valuemax="100"
+                   aria-valuenow="80" />
+          </div>
+
+          <button id="btn-playlist-toggle"
+                  class="btn btn-playlist-toggle"
+                  aria-label="Open playlist"
+                  title="Playlist"
+                  aria-expanded="false"
+                  aria-controls="playlist-drawer">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M3 13h2v-2H3zm0 4h2v-2H3zm0-8h2V7H3zm4 4h14v-2H7zm0 4h14v-2H7zm0-10v2h14V7H7z"/>
+            </svg>
+          </button>
+        </div>
+
+      </div><!-- /.transport-row -->
+
+      <!-- ── Error Banner ── -->
+      <div id="error-banner" role="alert" hidden></div>
+
+    </main>
+  </div>
+
+  <!-- Entry point -->
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

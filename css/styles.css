@@ -111,8 +111,8 @@ body::before {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 8px;
-  padding: 12px 16px;
+  gap: 6px;
+  padding: 10px 14px;
 
   background: var(--panel-bg);
   backdrop-filter: blur(20px) saturate(1.5);
@@ -120,7 +120,8 @@ body::before {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: 0 8px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
-  overflow: clip;
+  overflow: hidden;        /* was: clip — prevents absolute child from inflating height */
+  isolation: isolate;      /* stacking context for click-overlay */
 }
 
 /* Top colour stripe */
@@ -166,9 +167,9 @@ body::before {
 /* ─── Circular Album Art ───────────────────────────────────── */
 .mini-art-wrap {
   flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-  border-radius: 8px;
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
   overflow: hidden;
   border: 2px solid rgba(217, 154, 63, 0.3);
   box-shadow: 0 0 12px rgba(194, 91, 46, 0.35);
@@ -200,19 +201,21 @@ body::before {
   }
 }
 
-/* ─── Track Info + Inline Progress ────────────────────────── */
+/* ─── Track Info (title + artist only — progress is now .progress-row) ── */
 .mini-info {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
+  justify-content: center;
 }
 
+/* Title and artist stack vertically */
 .mini-title-row {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -225,21 +228,28 @@ body::before {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  flex: 1;
   min-width: 0;
 }
 
 .mini-artist {
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: 11px;
   line-height: 1.1;
   color: rgba(232, 220, 184, 0.45);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   letter-spacing: 0.5px;
-  flex-shrink: 0;
+  flex-shrink: 1;
 }
 
-/* Inline progress bar */
+/* ─── Progress Row (standalone row between top-row and transport-row) ── */
+.progress-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .mini-progress-wrap {
   width: 100%;
 }
@@ -253,7 +263,7 @@ body::before {
   background: rgba(255, 255, 255, 0.1);
   outline: none;
   cursor: pointer;
-  margin-top: 4px;
+  margin-top: 0;   /* was: 4px — spacing now handled by .progress-row gap */
 }
 
 .mini-progress::-webkit-slider-thumb {
@@ -303,6 +313,12 @@ body::before {
   gap: 2px;
   height: 22px;
   flex-shrink: 0;
+}
+
+/* EQ inside transport-row: centre-align to match button height */
+.transport-row .mini-eq {
+  align-self: center;
+  height: 18px;
 }
 
 /* ─── EQ Bars (shared) ─────────────────────────────────────── */
@@ -895,13 +911,26 @@ body.playing::after {
 
   /* Flatten nested rows so children sit inline */
   .mini-bar .top-row,
+  .mini-bar .progress-row,
   .mini-bar .transport-row {
     display: contents;
   }
 
-  /* Progress row still visible but as a flex column inside info */
+  /* Hide timestamps on mobile bottom bar — no space */
+  .mini-time-row {
+    display: none;
+  }
+
+  /* Shrink art back to compact size for single-row bottom bar */
+  .mini-art-wrap {
+    width: 40px;
+    height: 40px;
+  }
+
+  /* Restore mini-info to inline flex for bottom-bar mode */
   .mini-info {
     flex: 1;
+    min-width: 0;
   }
 
   /* Hide volume slider on very small screens to save space */

@@ -92,49 +92,43 @@
                class="mini-art"
                src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='24' fill='%23241812'/%3E%3Ccircle cx='24' cy='24' r='6' fill='%23d99a3f' opacity='0.4'/%3E%3C/svg%3E"
                alt="Current track artwork"
-               width="48"
-               height="48"
+               width="56"
+               height="56"
                decoding="async" />
         </div>
 
-        <!-- ── Track Info + Progress ── -->
+        <!-- ── Track Info: title + artist only (progress is .progress-row below) ── -->
         <div class="mini-info">
           <div class="mini-title-row">
             <span id="led-title" class="mini-title" role="status" aria-live="polite">Loading…</span>
             <span id="mini-artist" class="mini-artist"></span>
           </div>
-          <!-- Inline progress bar (thin, under title) -->
-          <div class="mini-progress-wrap">
-            <input id="scrubber"
-                   class="mini-progress"
-                   type="range"
-                   min="0"
-                   max="100"
-                   value="0"
-                   step="1"
-                   aria-label="Seek"
-                   aria-valuemin="0"
-                   aria-valuemax="100"
-                   aria-valuenow="0" />
-          </div>
-          <div class="mini-time-row">
-            <span id="led-time" class="mini-time">0:00</span>
-            <span id="led-duration" class="mini-time mini-dur">0:00</span>
-          </div>
-        </div>
-
-        <!-- ── EQ bars (playing indicator) ── -->
-        <div class="eq-display mini-eq" aria-hidden="true">
-          <div class="eq-bar"></div>
-          <div class="eq-bar"></div>
-          <div class="eq-bar"></div>
-          <div class="eq-bar"></div>
-          <div class="eq-bar"></div>
         </div>
 
       </div><!-- /.top-row -->
 
-      <!-- ── Transport Row: prev/play/next + volume + playlist ── -->
+      <!-- ── Progress Row: scrubber + timestamps ── -->
+      <div class="progress-row">
+        <div class="mini-progress-wrap">
+          <input id="scrubber"
+                 class="mini-progress"
+                 type="range"
+                 min="0"
+                 max="100"
+                 value="0"
+                 step="1"
+                 aria-label="Seek"
+                 aria-valuemin="0"
+                 aria-valuemax="100"
+                 aria-valuenow="0" />
+        </div>
+        <div class="mini-time-row">
+          <span id="led-time" class="mini-time">0:00</span>
+          <span id="led-duration" class="mini-time mini-dur">0:00</span>
+        </div>
+      </div><!-- /.progress-row -->
+
+      <!-- ── Transport Row: prev/play/next + EQ + volume + playlist ── -->
       <div class="transport-row">
 
         <!-- ── Transport Controls ── -->
@@ -160,6 +154,15 @@
             </svg>
           </button>
         </nav>
+
+        <!-- ── EQ bars (playing indicator — moved to transport row) ── -->
+        <div class="eq-display mini-eq" aria-hidden="true">
+          <div class="eq-bar"></div>
+          <div class="eq-bar"></div>
+          <div class="eq-bar"></div>
+          <div class="eq-bar"></div>
+          <div class="eq-bar"></div>
+        </div>
 
         <!-- ── Volume + Playlist Toggle ── -->
         <div class="mini-right-controls">
